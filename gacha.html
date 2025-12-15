@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GamerZone - Vòng Quay May Mắn</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        /* --- 0. CÁC BIẾN CSS & CƠ BẢN --- */
+        :root {
+            --primary: #00e5ff;    /* Cyan sáng, mạnh */
+            --secondary: #ff0077;  /* Magenta/Pink */
+            --bg-dark: #0f101a;    /* Nền cực tối */
+            --bg-card: #1c1d27;    /* Nền thẻ nổi bật */
+            --bg-sidebar: #13141f; /* Nền sidebar hơi sáng hơn nền chính */
+            --text-light: #e0e0e0; 
+            --text-white: #ffffff;
+            --transition: all 0.4s cubic-bezier(0.2, 0.8, 0.5, 1);
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        a { text-decoration: none; color: inherit; }
+        ul { list-style: none; }
+        body { 
+            background-color: var(--bg-dark); 
+            color: var(--text-light); 
+            line-height: 1.6; 
+            overflow-x: hidden; 
+            scroll-behavior: smooth; 
+        }
+
+        /* --- UTILITY & BUTTONS --- */
+        .btn { 
+            padding: 12px 30px; 
+            background: var(--primary); 
+            color: var(--bg-dark); 
+            border: 2px solid var(--primary);
+            font-size: 1rem; 
+            font-weight: 700; 
+            cursor: pointer; 
+            border-radius: 4px; 
+            transition: var(--transition); 
+            text-transform: uppercase; 
+            letter-spacing: 1px; 
+            display: inline-block; 
+            box-shadow: 0 0 15px rgba(0, 229, 255, 0.3);
+        }
+        .btn:hover { 
+            background: transparent; 
+            color: var(--primary); 
+            box-shadow: 0 0 20px var(--primary); 
+            transform: scale(1.05); 
+        }
+        .btn-sm { padding: 8px 15px; font-size: 0.9rem; font-weight: 500;}
+
+        /* --- HEADER & USER AREA (Reused) --- */
+        header {
+            background: rgba(15, 16, 26, 0.98); 
+            padding: 1rem 3%;
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px solid var(--secondary);
+            backdrop-filter: blur(8px); 
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.5);
+        }
+        .logo { font-size: 2rem; font-weight: 900; color: var(--secondary); text-shadow: 0 0 10px var(--secondary); }
+        .logo span { color: var(--primary); }
+
+        #menu-toggle-btn { font-size: 1.8rem; color: var(--primary); cursor: pointer; transition: color 0.3s; margin-right: 1.5rem; }
+        #menu-toggle-btn:hover { color: var(--secondary); }
+        .header-left { display: flex; align-items: center; }
+        .header-actions { display: flex; align-items: center; gap: 1.5rem; }
+        .info-panel { background: var(--bg-dark); border: 1px solid #333; border-radius: 5px; padding: 5px 15px; box-shadow: 0 0 8px rgba(255, 0, 119, 0.2); font-size: 0.85rem; line-height: 1.4; display: flex; flex-direction: column; justify-content: center; }
+        .balance-amount, .discount-rate { font-weight: 700; text-shadow: 0 0 5px var(--primary); }
+        .discount-info { color: var(--secondary); }
+        .user-area { display: flex; align-items: center; gap: 1rem; position: relative; }
+        .user-area .logged-in-state { display: none; }
+        .user-area.logged .guest-state { display: none; }
+        .user-area.logged .logged-in-state { display: flex; align-items: center; }
+        .guest-state i { color: var(--primary); font-size: 1.4rem; cursor: pointer; transition: var(--transition); }
+        .cart-icon { font-size: 1.4rem; color: var(--primary); cursor: pointer; transition: color 0.3s, transform 0.3s; position: relative; }
+        .cart-count { position: absolute; top: -5px; right: -10px; background: var(--secondary); color: var(--bg-dark); border-radius: 50%; padding: 2px 6px; font-size: 0.7rem; font-weight: bold; display: none; }
+        .cart-icon.has-items .cart-count { display: block; }
+        
+        /* --- SIDEBAR MENU (Reused) --- */
+        #main-sidebar {
+            height: 100%; width: 300px; position: fixed; z-index: 1500; top: 0; left: -300px;
+            background-color: var(--bg-sidebar); 
+            transition: left 0.5s cubic-bezier(0.2, 0.8, 0.5, 1);
+            padding-top: 20px; border-right: 3px solid var(--primary);
+            box-shadow: 5px 0 20px rgba(0, 0, 0, 0.5);
+        }
+        #main-sidebar.open { left: 0; }
+        .sidebar-close-btn { position: absolute; top: 10px; right: 25px; font-size: 36px; color: var(--secondary); cursor: pointer; transition: color 0.3s; }
+        .sidebar-close-btn:hover { color: var(--primary); }
+        .sidebar-header { padding: 0 25px 20px; border-bottom: 1px solid #333; margin-bottom: 20px; }
+        .sidebar-header .balance-info { font-size: 1.1rem; font-weight: 600; color: var(--text-white); line-height: 1.5; }
+        .sidebar-header .balance-amount { color: var(--primary); text-shadow: 0 0 8px var(--primary); }
+        .sidebar-menu-section { padding: 0 20px; margin-bottom: 20px; }
+        .sidebar-menu-section h4 { color: #888; font-size: 0.85rem; margin-bottom: 10px; padding-left: 5px; text-transform: uppercase; letter-spacing: 1px; }
+        .sidebar-menu-section ul li a { display: flex; align-items: center; padding: 12px 10px; font-size: 1rem; color: var(--text-light); transition: background-color 0.3s, color 0.3s; border-radius: 4px; }
+        .sidebar-menu-section ul li a i { margin-right: 15px; font-size: 1.3rem; width: 20px; text-align: center; color: var(--primary); transition: color 0.3s; }
+        .sidebar-menu-section ul li a:hover { background-color: #2a2b3c; color: var(--text-white); }
+        .sidebar-submenu { display: none; padding-left: 40px; background-color: #1f202c; border-radius: 0 0 4px 4px; }
+        .sidebar-submenu a { padding: 8px 10px !important; font-size: 0.9rem !important; }
+
+        /* --- VÒNG QUAY SECTION (New Styling) --- */
+        .gacha-page-container {
+            min-height: 70vh;
+            padding: 5rem 1rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+        }
+
+        .gacha-box {
+            background: var(--bg-card);
+            padding: 40px;
+            border-radius: 15px;
+            max-width: 600px;
+            width: 90%;
+            margin-top: 30px;
+            border: 3px solid var(--secondary);
+            box-shadow: 0 0 30px rgba(255, 0, 119, 0.5);
+        }
+
+        #wheel-container {
+            width: 300px; 
+            height: 300px; 
+            border-radius: 50%; 
+            margin: 30px auto; 
+            position: relative; 
+            overflow: hidden; 
+            transition: transform 5s cubic-bezier(0.1, 0.7, 0.4, 1); 
+            background: radial-gradient(circle, #333 0%, #0f101a 100%); 
+            border: 8px solid var(--primary); 
+            box-shadow: 0 0 35px var(--primary);
+        }
+        #wheel-pointer {
+            width: 0; height: 0; 
+            border-left: 20px solid transparent; 
+            border-right: 20px solid transparent; 
+            border-top: 40px solid var(--secondary); 
+            position: absolute; 
+            top: -15px; 
+            left: 50%; 
+            transform: translateX(-50%); 
+            z-index: 10;
+        }
+
+        .prize-display {
+            margin-top: 25px; 
+            min-height: 30px; 
+            color: var(--secondary); 
+            font-size: 1.7rem; 
+            font-weight: 700;
+        }
+
+
+        /* --- FOOTER (Reused) --- */
+        footer {
+            background: var(--bg-card);
+            padding: 3rem 5%;
+            border-top: 3px solid var(--primary);
+            margin-top: 5rem;
+        }
+        .footer-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 2rem;
+            margin-bottom: 2rem;
+        }
+        .footer-col h4 {
+            color: var(--primary);
+            margin-bottom: 15px;
+            text-transform: uppercase;
+            font-size: 1.1rem;
+        }
+        .footer-col a {
+            display: block;
+            color: var(--text-light);
+            margin-bottom: 8px;
+            font-size: 0.95rem;
+            transition: color 0.2s;
+        }
+        .footer-bottom {
+            text-align: center;
+            padding-top: 20px;
+            border-top: 1px solid #333;
+            font-size: 0.9rem;
+            color: #888;
+        }
+        
+        /* MODAL & CART (Reused) */
+        .modal { display: none; position: fixed; z-index: 2000; left: 0; top: 0; width: 100%; height: 100%; overflow: auto; background-color: rgba(0, 0, 0, 0.9); backdrop-filter: blur(5px); justify-content: center; align-items: center; }
+        .modal-content { padding: 30px; border-radius: 10px; width: 90%; max-width: 400px; position: relative; animation: fadeIn 0.3s; background-color: var(--bg-card); border: 2px solid var(--secondary); box-shadow: 0 0 40px rgba(255, 0, 119, 0.4); }
+        .close-btn { color: var(--text-light); float: right; font-size: 28px; font-weight: bold; cursor: pointer; transition: var(--transition); }
+
+        #side-cart { height: 100%; width: 400px; position: fixed; z-index: 3000; top: 0; right: -400px; padding: 20px; transition: right 0.5s cubic-bezier(0.25, 0.46, 0.45, 0.94); overflow-y: auto; background-color: var(--bg-dark); border-left: 2px solid var(--primary); box-shadow: -8px 0 30px rgba(0, 229, 255, 0.4); }
+        #side-cart.open { right: 0; }
+
+        @media (max-width: 768px) {
+            #main-sidebar { width: 100%; left: -100%; }
+            #main-sidebar.open { left: 0; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="main-sidebar">
+        <span class="sidebar-close-btn" id="close-sidebar">&times;</span>
+
+        <div class="sidebar-header">
+            <div class="balance-info">
+                SỐ DƯ: <span class="balance-amount">1,500,000</span> VNĐ - GIẢM: <span class="discount-rate">0%</span>
+            </div>
+        </div>
+
+        <div class="sidebar-menu-section">
+            <ul id="main-menu-list">
+                <li><a href="index.html"><i class="fas fa-home"></i> Trang Chủ</a></li>
+                <li class="has-submenu">
+                    <a href="#" class="toggle-submenu"><i class="fas fa-shopping-cart"></i> Mua Tài Khoản / Sản Phẩm <i class="fas fa-chevron-down" style="float: right; margin-right: 0; color: #888; font-size: 0.8rem;"></i></a>
+                    <ul class="sidebar-submenu">
+                        <li><a href="index.html#csgo2-shop"><i class="fas fa-crosshairs"></i> CS:GO 2</a></li>
+                        <li><a href="index.html#valorant-shop"><i class="fas fa-skull"></i> Valorant</a></li>
+                        <li><a href="index.html#lol-shop"><i class="fas fa-dragon"></i> League of Legends</a></li>
+                        <li><a href="index.html#pubg-shop"><i class="fas fa-parachute-box"></i> PUBG Mobile/PC</a></li>
+                        <li><a href="index.html#ff-shop"><i class="fas fa-fire"></i> Free Fire</a></li>
+                    </ul>
+                </li>
+                <li style="background: #2a2b3c; border-radius: 4px;"><a href="gacha.html" style="color: var(--secondary);"><i class="fas fa-dice" style="color: var(--secondary);"></i> Vòng Quay May Mắn</a></li>
+                <li><a href="#" onclick="alert('Chuyển đến trang Lịch sử Mua hàng');"><i class="fas fa-history"></i> Lịch Sử Mua Hàng</a></li>
+                <li><a href="#" onclick="alert('Chuyển đến trang Cấp bậc Tài khoản');"><i class="fas fa-trophy"></i> Bảng Xếp Hạng</a></li>
+                <li><a href="#" onclick="alert('Chuyển đến trang Tiếp thị Liên kết');"><i class="fas fa-handshake"></i> Tiếp Thị Liên Kết</a></li>
+            </ul>
+        </div>
+        
+        <div class="sidebar-menu-section">
+            <h4>NẠP TIỀN</h4>
+            <ul>
+                <li><a href="#" onclick="alert('Chuyển đến trang Nạp qua Ngân hàng');"><i class="fas fa-university"></i> Ngân Hàng</a></li>
+                <li><a href="#" onclick="alert('Chuyển đến trang Nạp qua Thẻ cào');"><i class="fas fa-credit-card"></i> Nạp Thẻ</a></li>
+                <li><a href="#" onclick="alert('Chuyển đến trang Lịch sử Hóa đơn');"><i class="fas fa-receipt"></i> Lịch Sử Hoá Đơn</a></li>
+            </ul>
+        </div>
+
+        <div class="sidebar-menu-section">
+            <h4>DỊCH VỤ & KHÁC</h4>
+            <ul>
+                <li><a href="#" onclick="alert('Chuyển đến trang Dịch vụ Facebook');"><i class="fab fa-facebook"></i> Dịch vụ Facebook</a></li>
+                <li><a href="#" onclick="alert('Chuyển đến trang Dịch vụ TikTok');"><i class="fab fa-tiktok"></i> Dịch vụ TikTok/Free</a></li>
+                <li><a href="#" onclick="alert('Chuyển đến trang Hỗ trợ Nhanh');"><i class="fas fa-headset"></i> Hỗ trợ Nhanh</a></li>
+            </ul>
+        </div>
+    </div>
+
+    <header>
+        <div class="header-left">
+            <i class="fas fa-bars" id="menu-toggle-btn" title="Mở Menu"></i>
+            <a href="index.html" class="logo" title="Về trang chủ Shop">
+                GAMER<span style="color:var(--primary)">ZONE</span>
+            </a>
+        </div>
+        
+        <div class="header-actions">
+            <div class="info-panel">
+                <div class="balance-info">
+                    SỐ DƯ: <span class="balance-amount" id="header-wallet-balance">1,500,000</span> VNĐ
+                </div>
+                <div class="discount-info">
+                    GIẢM GIÁ: <span class="discount-rate">0%</span>
+                </div>
+            </div>
+
+            <div class="user-area" id="user-area-container">
+                <div class="guest-state">
+                    <i class="fas fa-user-circle" id="open-auth-modal" title="Đăng nhập / Đăng ký"></i>
+                </div>
+                
+                <div class="logged-in-state" id="logged-in-profile">
+                    <div class="user-avatar" title="Thông tin cá nhân / Đăng xuất">
+                        <i class="fas fa-ghost"></i> 
+                    </div>
+                    <span class="username" title="Xem hồ sơ">AnGamingVN</span>
+                </div>
+                
+                <div class="cart-icon" id="open-cart">
+                    <i class="fas fa-shopping-cart" title="Giỏ hàng"></i>
+                    <span class="cart-count" id="cart-item-count">0</span>
+                </div>
+
+                <button class="btn btn-sm" id="logout-button" style="display: none; background: var(--secondary); border-color: var(--secondary); color: var(--bg-dark); margin-left: 10px; padding: 5px 10px;">ĐX</button>
+            </div>
+            
+            <button class="btn btn-sm" id="toggle-auth-state" style="background: #3c00ff; border-color: #3c00ff; box-shadow: 0 0 10px #3c00ff77; color: #fff; padding: 5px 10px;">Test Auth</button>
+        </div>
+    </header>
+
+    <section class="gacha-page-container">
+        <h1 class="section-title" style="color: var(--secondary); text-shadow: 0 0 10px var(--secondary);">VÒNG QUAY ĐỊNH MỆNH</h1>
+        <p style="font-size: 1.1rem; color: var(--text-light);">Thử vận may của bạn để nhận vật phẩm hiếm, số dư, hoặc mã giảm giá hấp dẫn!</p>
+        
+        <div class="gacha-box">
+            <h3 style="color: var(--primary); margin-bottom: 20px;">CHI PHÍ: 100.000 VNĐ / LẦN QUAY</h3>
+            
+            <div id="wheel-container">
+                <div id="wheel-pointer"></div>
+            </div>
+            
+            <button class="btn" id="spin-gacha" style="background: var(--secondary); border-color: var(--secondary); color: var(--bg-dark); box-shadow: 0 0 15px rgba(255, 0, 119, 0.5);">QUAY NGAY</button>
+            
+            <div class="prize-display" id="prize-result">Nhấn QUAY NGAY để nhận thưởng!</div>
+        </div>
+
+        <div style="margin-top: 3rem; text-align: left; max-width: 600px;">
+            <h4 style="color: var(--primary); margin-bottom: 10px;">Ghi chú:</h4>
+            <ul style="list-style-type: disc; margin-left: 20px; font-size: 0.95rem;">
+                <li>Phần thưởng sẽ được tự động cộng vào tài khoản của bạn.</li>
+                <li>Vật phẩm game sẽ được gửi qua hệ thống tin nhắn sau 5 phút.</li>
+            </ul>
+        </div>
+    </section>
+
+    <footer>
+        <div class="footer-grid">
+            <div class="footer-col">
+                <h4>VỀ GAMERZONE</h4>
+                <a href="#" onclick="alert('Về chúng tôi');">Giới thiệu</a>
+                <a href="#" onclick="alert('Điều khoản dịch vụ');">Điều khoản dịch vụ</a>
+                <a href="#" onclick="alert('Chính sách bảo mật');">Chính sách bảo mật</a>
+                <a href="#" onclick="alert('Chính sách đổi trả');">Chính sách đổi trả</a>
+            </div>
+            <div class="footer-col">
+                <h4>HỖ TRỢ KHÁCH HÀNG</h4>
+                <a href="#" onclick="alert('Liên hệ hỗ trợ');">Liên hệ & Hỗ trợ</a>
+                <a href="#" onclick="alert('FAQs');">Câu hỏi thường gặp (FAQ)</a>
+                <a href="#" onclick="alert('Báo cáo lỗi');">Báo cáo lỗi / Bug</a>
+                <a href="#" onclick="alert('Tài khoản VIP');">Tài khoản VIP</a>
+            </div>
+            <div class="footer-col">
+                <h4>KẾT NỐI VỚI CHÚNG TÔI</h4>
+                <a href="#"><i class="fab fa-facebook-f" style="color:#1877f2; margin-right: 5px;"></i> Facebook</a>
+                <a href="#"><i class="fab fa-discord" style="color:#5865f2; margin-right: 5px;"></i> Discord Server</a>
+                <a href="#"><i class="fab fa-youtube" style="color:#ff0000; margin-right: 5px;"></i> Youtube Channel</a>
+            </div>
+            <div class="footer-col">
+                <h4>THANH TOÁN</h4>
+                <p style="font-size: 0.95rem; line-height: 1.5;">Chấp nhận thanh toán qua:</p>
+                <div style="margin-top: 10px;">
+                    <i class="fas fa-university" style="font-size: 1.5rem; color: #ff0077; margin-right: 10px;"></i>
+                    <i class="fas fa-credit-card" style="font-size: 1.5rem; color: #00e5ff; margin-right: 10px;"></i>
+                    <i class="fas fa-wallet" style="font-size: 1.5rem; color: #ffffff;"></i>
+                </div>
+            </div>
+        </div>
+        <div class="footer-bottom">
+            <p>&copy; 2025 GAMERZONE. Mọi quyền được bảo lưu. Thiết kế theo phong cách Ultimate Dark Gaming.</p>
+        </div>
+    </footer>
+
+
+    <div id="authModal" class="modal">
+        <div class="modal-content">
+            <span class="close-btn">&times;</span>
+            <h2 style="color: var(--primary); margin-bottom: 15px;">ĐĂNG NHẬP</h2>
+            <form id="login-form">
+                <input type="text" placeholder="Tên tài khoản hoặc Email" required>
+                <input type="password" placeholder="Mật khẩu" required>
+                <button type="submit" class="btn" id="login-submit-btn" style="width: 100%; margin-top: 15px; background: var(--secondary); border-color: var(--secondary); color: var(--bg-dark);">Đăng nhập</button>
+            </form>
+            <p style="text-align: center; margin: 15px 0; color: #555;">HOẶC</p>
+            <div class="social-login">
+                <button class="btn" style="width: 100%; margin-top: 10px; padding: 10px; background: #5865f2 !important; box-shadow: 0 0 10px #5865f2;"><i class="fab fa-discord"></i> Discord Login</button>
+                <button class="btn" style="width: 100%; margin-top: 10px; padding: 10px; background: #db4437; box-shadow: 0 0 10px #db4437;"><i class="fab fa-google"></i> Google Login</button>
+            </div>
+            <p style="text-align: center; margin-top: 20px; font-size: 0.9em;">Chưa có tài khoản? <a href="#" id="show-register-form" style="color: var(--primary);">Đăng ký ngay</a></p>
+        </div>
+    </div>
+
+    <div id="side-cart">
+        <span class="close-btn" id="close-cart">&times;</span>
+        <h3 style="color: var(--primary);">GIỎ HÀNG</h3>
+        <div id="cart-items-list">
+            <p style="color: #666;">Giỏ hàng trống.</p>
+        </div>
+        <div class="cart-total">
+            TỔNG CỘNG: <span id="cart-total-price">0 VNĐ</span>
+        </div>
+        <button class="btn" style="width: 100%; margin-top: 20px; background: var(--secondary); border-color: var(--secondary); color: var(--bg-dark);">THANH TOÁN NGAY</button>
+    </div>
+
+<script>
+    // --- 0. LOGIC CHUNG ---
+    const formatCurrency = (number) => {
+        return number.toLocaleString('vi-VN');
+    }
+
+    // --- 1. LOGIC SIDEBAR MENU ---
+    const sidebar = document.getElementById('main-sidebar');
+    const openSidebarBtn = document.getElementById('menu-toggle-btn');
+    const closeSidebarBtn = document.getElementById('close-sidebar');
+
+    openSidebarBtn.addEventListener('click', () => {
+        sidebar.classList.add('open');
+    });
+
+    closeSidebarBtn.addEventListener('click', () => {
+        sidebar.classList.remove('open');
+    });
+
+    document.querySelectorAll('.toggle-submenu').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+            e.preventDefault();
+            const submenu = btn.nextElementSibling;
+            if (submenu.style.display === 'block') {
+                submenu.style.display = 'none';
+            } else {
+                document.querySelectorAll('.sidebar-submenu').forEach(sub => {
+                    if (sub !== submenu) sub.style.display = 'none';
+                });
+                submenu.style.display = 'block';
+            }
+        });
+    });
+
+    document.querySelectorAll('.sidebar-menu-section a').forEach(link => {
+        link.addEventListener('click', () => {
+            if (!link.classList.contains('toggle-submenu')) {
+                // Link đến trang khác (ví dụ: index.html#shop) thì đóng sidebar
+                if (link.getAttribute('href').includes('html#') || link.getAttribute('href') === 'index.html') {
+                     sidebar.classList.remove('open');
+                }
+            }
+        });
+    });
+
+    // --- 2. LOGIC TRẠNG THÁI NGƯỜI DÙNG (Giữ nguyên) ---
+    const userArea = document.getElementById('user-area-container');
+    const toggleAuthBtn = document.getElementById('toggle-auth-state');
+    const logoutBtn = document.getElementById('logout-button');
+    const openAuthModalBtn = document.getElementById('open-auth-modal');
+    const headerWalletBalance = document.getElementById('header-wallet-balance');
+    
+    let isLoggedIn = false; 
+
+    function updateAuthState() {
+        if (isLoggedIn) {
+            userArea.classList.add('logged');
+            toggleAuthBtn.textContent = 'Test Guest';
+            logoutBtn.style.display = 'inline-block';
+        } else {
+            userArea.classList.remove('logged');
+            toggleAuthBtn.textContent = 'Test Login';
+            logoutBtn.style.display = 'none';
+        }
+    }
+
+    toggleAuthBtn.addEventListener('click', () => {
+        isLoggedIn = !isLoggedIn;
+        updateAuthState();
+        document.getElementById('authModal').style.display = 'none';
+    });
+
+    document.getElementById('login-submit-btn').addEventListener('click', (e) => {
+        e.preventDefault();
+        isLoggedIn = true;
+        updateAuthState();
+        document.getElementById('authModal').style.display = 'none';
+    });
+
+    logoutBtn.addEventListener('click', () => {
+        isLoggedIn = false;
+        updateAuthState();
+    });
+
+    const authModal = document.getElementById('authModal');
+    const closeAuthBtn = authModal.querySelector('.close-btn');
+
+    openAuthModalBtn.onclick = function() {
+        if (!isLoggedIn) {
+            authModal.style.display = 'flex';
+        } else {
+            alert('Bạn đã đăng nhập. Click vào đây sẽ mở Menu Profile/Hồ sơ người dùng.');
+        }
+    }
+    closeAuthBtn.onclick = function() { authModal.style.display = 'none'; }
+    window.onclick = function(event) { if (event.target == authModal) { authModal.style.display = 'none'; } }
+
+    // --- 3. LOGIC GIỎ HÀNG (Dummy cho trang gacha) ---
+    const sideCart = document.getElementById('side-cart');
+    const openCartBtn = document.getElementById('open-cart');
+    const closeCartBtnCart = document.getElementById('close-cart');
+    const cartList = document.getElementById('cart-items-list');
+    const cartTotalDisplay = document.getElementById('cart-total-price');
+    const cartItemCount = document.getElementById('cart-item-count');
+    const cartIcon = document.getElementById('open-cart');
+    
+    function updateCart() {
+        // Dummy data cho trang gacha.html
+        cartList.innerHTML = '<p style="color: #666;">Giỏ hàng trống.</p>';
+        cartTotalDisplay.textContent = formatCurrency(0) + ' VNĐ';
+        cartItemCount.textContent = 0;
+        cartIcon.classList.remove('has-items');
+    }
+
+    openCartBtn.onclick = () => sideCart.classList.add('open');
+    closeCartBtnCart.onclick = () => sideCart.classList.remove('open');
+
+
+    // --- 4. LOGIC GACHA ---
+    const spinGachaBtn = document.getElementById('spin-gacha');
+    const wheelContainer = document.getElementById('wheel-container');
+    const prizeResult = document.getElementById('prize-result');
+    
+    const prizes = [
+        { name: "20% Giảm giá", weight: 30, color: "#ff9900" },
+        { name: "50,000 VNĐ", weight: 25, color: "#00e5ff" },
+        { name: "Mã code Skin hiếm", weight: 20, color: "#ff0077" },
+        { name: "Mã code Game Key", weight: 15, color: "#00e5ff" },
+        { name: "GIẢI ĐẶC BIỆT: 5 TRIỆU VNĐ", weight: 10, color: "gold" } 
+    ];
+    
+    function getWeightedRandomPrize() {
+        let totalWeight = prizes.reduce((sum, p) => sum + p.weight, 0);
+        let randomNum = Math.random() * totalWeight;
+
+        for (const prize of prizes) {
+            if (randomNum < prize.weight) {
+                return prize;
+            }
+            randomNum -= prize.weight;
+        }
+        return prizes[prizes.length - 1]; 
+    }
+
+    spinGachaBtn.addEventListener('click', function() {
+        let currentBalanceText = headerWalletBalance.textContent.replace(/[^0-9]/g, '');
+        let currentBalance = parseInt(currentBalanceText); 
+        const cost = 100000;
+        
+        if (currentBalance < cost) {
+            prizeResult.textContent = "Không đủ 100,000 VNĐ để quay!";
+            return;
+        }
+
+        currentBalance -= cost; 
+        headerWalletBalance.textContent = formatCurrency(currentBalance);
+        
+        spinGachaBtn.disabled = true;
+        spinGachaBtn.textContent = 'Đang Quay...';
+        prizeResult.textContent = 'Đang tìm kiếm vận may của bạn...';
+
+        const totalRotations = 360 * (10 + Math.floor(Math.random() * 10));
+        
+        wheelContainer.style.transition = 'transform 5s cubic-bezier(0.1, 0.7, 0.4, 1)';
+        wheelContainer.style.transform = `rotate(${totalRotations}deg)`;
+
+        setTimeout(() => {
+            const selectedPrize = getWeightedRandomPrize();
+            prizeResult.innerHTML = `CHÚC MỪNG! Bạn đã trúng: <span style="color: ${selectedPrize.color}">${selectedPrize.name}</span>`;
+            spinGachaBtn.disabled = false;
+            spinGachaBtn.textContent = 'QUAY NGAY';
+            
+            wheelContainer.style.transition = 'transform 0.5s ease-out';
+            wheelContainer.style.transform = `rotate(0deg)`;
+        }, 5000);
+    });
+    
+    updateCart(); 
+    updateAuthState(); 
+</script>
+</body>
+</html>
